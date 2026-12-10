@@ -73,6 +73,8 @@ export const MAX_SUMMARY_POINTS = 5;
 export const MAX_ARTICLE_ATTEMPTS = 3;
 /** An unreadable article is retried no sooner than this many hours times the attempts made. */
 export const ARTICLE_RETRY_BASE_HOURS = 3;
+/** Taken off each wait, so a scheduled run that starts a few minutes early still retries. */
+export const ARTICLE_RETRY_SLACK_MINUTES = 15;
 export const DISCUSSION_REFRESH_RATIO = 0.25;
 export const DISCUSSION_REFRESH_MIN_NEW = 10;
 export const CACHE_TTL_DAYS = 14;

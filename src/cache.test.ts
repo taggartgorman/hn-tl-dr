@@ -27,10 +27,10 @@ test("needsArticle: missing, ok and unreadable with spaced retries", () => {
     article: { status: "unreadable", reason: "x", attempts, at },
   });
   const after = (hours: number) => new Date(Date.parse(at) + hours * 60 * 60 * 1000);
-  assert.equal(needsArticle(unreadable(1), after(2.9)), false, "3h wait after the first attempt");
-  assert.equal(needsArticle(unreadable(1), after(3)), true);
-  assert.equal(needsArticle(unreadable(2), after(5.9)), false, "6h wait after the second");
-  assert.equal(needsArticle(unreadable(2), after(6)), true);
+  assert.equal(needsArticle(unreadable(1), after(2)), false, "3h wait after the first attempt");
+  assert.equal(needsArticle(unreadable(1), after(2.9)), true, "a run a few minutes early counts");
+  assert.equal(needsArticle(unreadable(2), after(5)), false, "6h wait after the second");
+  assert.equal(needsArticle(unreadable(2), after(5.9)), true);
   assert.equal(needsArticle(unreadable(3), after(100)), false, "no attempts left");
 
   assert.equal(willRetryArticle(unreadable(2).article), true);

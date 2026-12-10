@@ -32,6 +32,29 @@ pnpm build --every 60  # keep running, rebuilding every 60 minutes
 
 Then open `dist/index.html` in a browser. Per-story results are cached in `.cache/`, so later runs only fetch and summarize what is new or changed.
 
+## Hosted version
+
+`.github/workflows/publish.yml` builds the page hourly in GitHub Actions and deploys it to Cloudflare Pages at `hn-tl-dr.pages.dev`. It can also be started by hand from the repository's Actions tab.
+
+One-time setup:
+
+1. Create the Pages project. Set the account explicitly, because Wrangler otherwise picks one of the accounts your login can reach:
+
+   ```bash
+   CLOUDFLARE_ACCOUNT_ID=<account id> pnpm exec wrangler pages project create hn-tl-dr --production-branch=main
+   ```
+2. Add these repository secrets under Settings > Secrets and variables > Actions:
+
+| Secret | Value |
+|---|---|
+| `OPENROUTER_API_KEY` | An OpenRouter key made for CI, with a credit limit |
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token with the Pages edit permission |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that owns the Pages project |
+
+`OPENROUTER_MODEL` and `STORY_COUNT` can be set as repository variables to override the defaults.
+
+The workflow only runs from `main`. A run fails, and does not deploy, when every model call in it failed, which is what a spent credit limit or a retired model looks like.
+
 ## Development
 
 ```bash

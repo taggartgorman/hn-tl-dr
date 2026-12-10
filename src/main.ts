@@ -192,6 +192,13 @@ async function runOnce(settings: Settings): Promise<void> {
       `${calls} model calls, ${promptTokens} input and ${completionTokens} output tokens, ` +
       `$${cost.toFixed(4)}. Pruned ${pruned} cache entries.`,
   );
+
+  // Individual failures are tolerated, but a run where no summary could be made means the key,
+  // the credit or the model is broken. Fail so an unattended run is noticed, not published.
+  const { succeeded, failed } = ctx.summarizer;
+  if (failed > 0 && succeeded === 0) {
+    throw new Error(`all ${failed} summaries failed; see the errors above`);
+  }
 }
 
 async function main(): Promise<void> {

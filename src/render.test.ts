@@ -52,6 +52,7 @@ test("renderPage puts bullet points in a collapsed details element and needs no 
   assert.ok(html.includes("3 hours ago"));
   assert.ok(html.includes("https://news.ycombinator.com/item?id=42"));
   assert.ok(html.includes("prefers-color-scheme: dark"));
+  assert.ok(html.includes('<meta name="robots" content="noindex">'));
 });
 
 test("renderPage links unsafe URLs to the HN thread instead", () => {

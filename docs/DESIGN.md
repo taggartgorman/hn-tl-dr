@@ -17,9 +17,9 @@ A web page that shows the current Hacker News front page with two summaries per 
 - Top 30 stories, refreshed hourly.
 - Current front page only.
 
-**Later, and the design must not block it**
+**Next**
 
-- Scheduled build in GitHub Actions, deployed to Cloudflare Pages.
+- Scheduled build in GitHub Actions, deployed to Cloudflare Pages. See [Deployment](#deployment).
 
 **Out of scope for MVP**
 
@@ -141,7 +141,7 @@ One JSON file per story ID in `.cache/`.
 | Item               | Policy                                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- |
 | Article summary    | Computed once and kept                                                                                      |
-| Unreadable article | Retried up to 3 attempts in total, waiting at least 3 hours after the first attempt and 6 hours after the second |
+| Unreadable article | Retried up to 3 attempts in total, waiting about 3 hours after the first attempt and 6 hours after the second. Each wait is 15 minutes short of the round figure, because scheduled runs do not start at the same minute each hour |
 | Discussion summary | Recomputed when the comment count has grown by at least 25% and at least 10 comments since the last summary |
 | Old entries        | Deleted when the story has not been on the front page for 14 days                                           |
 
@@ -178,11 +178,66 @@ Thread count, reply count, concurrency and text caps are constants in one config
 - `pnpm build --every 60` keeps running and rebuilds each hour.
 - Open `dist/index.html` directly in a browser.
 
-**GitHub Actions and Cloudflare Pages (later)**
+**Hosted** — see [Deployment](#deployment).
 
-- A workflow on an hourly cron installs Chromium, restores `.cache/`, runs the same build command and deploys `dist/`.
-- The API key becomes a repository secret.
-- No code changes are expected beyond the workflow file.
+## Deployment
+
+Built as `.github/workflows/publish.yml`; not yet run. The pipeline code does not change; the hosted version adds the workflow file and one small change to the page.
+
+### Decisions
+
+| Decision | Choice |
+|---|---|
+| Build | GitHub Actions, hourly schedule plus manual runs |
+| Hosting | Cloudflare Pages, direct upload with Wrangler |
+| Address | `hn-tl-dr.pages.dev`; no custom domain for now |
+| Cloudflare account | The personal account |
+| Repository | Public on GitHub, which makes Actions minutes free |
+| Site visibility | Public, with a `noindex` tag so search engines do not list it |
+| robots.txt | Still not checked |
+
+### What a run does
+
+1. Check out the repo, install Node 24, pnpm and the dependencies.
+2. Install Chromium with the Linux system libraries it needs.
+3. Restore `.cache/` from the previous run.
+4. Run `pnpm build` with the OpenRouter key.
+5. Save `.cache/` for the next run, even if the build failed part-way.
+6. Upload `dist/` to the Pages project with Wrangler, which is a dev dependency so that the lockfile fixes its whole dependency tree.
+
+Cloudflare's own Git integration is not used, because the build needs a browser and a cache that persists between runs.
+
+### Secrets
+
+Secrets are stored in GitHub's encrypted secret store, never in the repo.
+
+| Secret | Used by | Limit |
+|---|---|---|
+| OpenRouter API key | Build step | A key made only for CI, with a low credit limit |
+| Cloudflare API token | Deploy step | Scoped to Pages edit on the one account |
+| Cloudflare account ID | Deploy step | Not sensitive; stored alongside |
+
+Workflow rules that protect them:
+
+- The workflow runs only on the schedule and on manual dispatch, never on pull requests.
+- Each secret is passed only to the step that needs it.
+- The workflow's repository permissions are read-only.
+- Third-party actions are pinned to a commit.
+- The job runs only from `main`, so a manual run from another branch cannot replace the live site.
+
+### Things that behave differently from local runs
+
+- **Schedule.** GitHub runs scheduled workflows on a best-effort basis, often minutes late, and disables them after 60 days without repository activity.
+- **Cache.** The Actions cache can be evicted. A lost cache costs one full run of a few cents. Cache keys are immutable, so each run saves under a new key and restores the newest one.
+- **Unreadable articles.** Sites block datacenter addresses more often than a home connection. The rate will be measured after the first runs.
+- **Overlap.** A concurrency group stops two runs from building at once.
+- **Time limit.** The build step has its own 15-minute limit. A step that times out fails and the cache is still saved; a job that times out is cancelled and would save nothing.
+- **Failure signal.** Single failed summaries are tolerated and retried next run. A run in which every model call failed exits with an error and does not deploy, so a spent credit limit or a retired model shows up as a failed workflow.
+- **Install scripts.** pnpm refuses to install while a dependency's install script is undecided. Wrangler's two (`esbuild`, `workerd`) are denied in `pnpm-workspace.yaml`; Wrangler's upload works without them.
+
+### Page change
+
+Add `<meta name="robots" content="noindex">` to the page head.
 
 ## Project layout
 

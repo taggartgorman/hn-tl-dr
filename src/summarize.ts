@@ -116,6 +116,9 @@ function indent(text: string, prefix: string): string {
 
 export class Summarizer {
   readonly usage: Usage = emptyUsage();
+  /** Summaries that were returned, and summaries given up on after all attempts. */
+  succeeded = 0;
+  failed = 0;
   private readonly settings: Settings;
 
   constructor(settings: Settings) {
@@ -143,7 +146,9 @@ export class Summarizer {
     let lastError: unknown;
     for (let attempt = 1; attempt <= MODEL_MAX_ATTEMPTS; attempt++) {
       try {
-        return await this.request(system, user);
+        const summary = await this.request(system, user);
+        this.succeeded++;
+        return summary;
       } catch (error) {
         lastError = error;
         const retryable = error instanceof RetryableError || error instanceof SyntaxError;
@@ -153,6 +158,7 @@ export class Summarizer {
         await sleep(2_000 * attempt);
       }
     }
+    this.failed++;
     throw lastError;
   }
 

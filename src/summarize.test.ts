@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatThreads, isEmptySummary, parseSummary } from "./summarize.ts";
+import { formatThreads, isEmptySummary, parseSummary, Summarizer } from "./summarize.ts";
 
 test("parseSummary accepts plain JSON and trims bullets", () => {
   const summary = parseSummary('{"tldr": " Hello. ", "points": ["- one", "two", " "]}');
@@ -37,4 +37,24 @@ test("formatThreads numbers threads in rank order and indents replies", () => {
     text,
     "[1] a:\n    top\n    second line\n    [1.1] b:\n        reply\n\n[2] c:\n    next",
   );
+});
+
+test("Summarizer counts summaries returned and summaries given up on", async (t) => {
+  const reply = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  const responses = [
+    reply(200, { choices: [{ message: { content: '{"tldr":"t","points":["p"]}' } }] }),
+    reply(401, { error: { message: "no credit" } }),
+  ];
+  t.mock.method(globalThis, "fetch", async () => responses.shift() as Response);
+
+  const summarizer = new Summarizer({
+    openRouterApiKey: "k",
+    openRouterModel: "m",
+    storyCount: 1,
+  });
+  assert.deepEqual(await summarizer.textPost("title", "body"), { tldr: "t", points: ["p"] });
+  await assert.rejects(summarizer.textPost("title", "body"), /HTTP 401/);
+  assert.equal(summarizer.succeeded, 1);
+  assert.equal(summarizer.failed, 1);
 });

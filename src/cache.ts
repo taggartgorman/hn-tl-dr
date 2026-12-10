@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promise
 import path from "node:path";
 import {
   ARTICLE_RETRY_BASE_HOURS,
+  ARTICLE_RETRY_SLACK_MINUTES,
   CACHE_DIR,
   CACHE_TTL_DAYS,
   DISCUSSION_REFRESH_MIN_NEW,
@@ -58,8 +59,10 @@ export function willRetryArticle(article: ArticleState | undefined): boolean {
 
 /**
  * An article is fetched when it has no result yet, or was unreadable, has attempts left and
- * the wait since the last attempt is over. The wait grows with each attempt (3 hours after
- * the first, 6 after the second), so hourly runs do not use up every attempt in one outage.
+ * the wait since the last attempt is over. The wait grows with each attempt (about 3 hours
+ * after the first, 6 after the second), so hourly runs do not use up every attempt in one
+ * outage. Each wait is 15 minutes short of the round figure, because scheduled runs do not
+ * start at exactly the same minute each hour.
  */
 export function needsArticle(entry: CacheEntry | undefined, now = new Date()): boolean {
   const article = entry?.article;
@@ -67,7 +70,9 @@ export function needsArticle(entry: CacheEntry | undefined, now = new Date()): b
   if (article.status !== "unreadable" || !willRetryArticle(article)) return false;
   const last = Date.parse(article.at);
   if (Number.isNaN(last)) return true;
-  const waitMs = ARTICLE_RETRY_BASE_HOURS * article.attempts * 60 * 60 * 1000;
+  const waitMinutes =
+    ARTICLE_RETRY_BASE_HOURS * article.attempts * 60 - ARTICLE_RETRY_SLACK_MINUTES;
+  const waitMs = waitMinutes * 60 * 1000;
   return now.getTime() - last >= waitMs;
 }
 

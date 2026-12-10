@@ -27,6 +27,7 @@
     "@biomejs/biome": "2.6.10",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "4.172.1"
   }
 }
