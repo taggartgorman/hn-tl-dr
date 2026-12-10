@@ -6,7 +6,7 @@ name: Publish
 on:
   schedule:
     # Hourly, off the top of the hour, when GitHub's scheduler is less loaded.
-    - cron: "17 * * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
