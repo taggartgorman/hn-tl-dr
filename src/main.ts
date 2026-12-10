@@ -15,6 +15,7 @@ import {
   DIST_DIR,
   HN_REQUEST_CONCURRENCY,
   loadSettings,
+  MAX_ARTICLE_ATTEMPTS,
   MIN_COMMENTS_FOR_DISCUSSION,
   type Settings,
   STORY_CONCURRENCY,
@@ -44,7 +45,13 @@ async function articleView(
       const result = await ctx.fetcher.fetch(item.url);
       const attempts = (entry.article?.status === "unreadable" ? entry.article.attempts : 0) + 1;
       if (!result.ok) {
-        entry.article = { status: "unreadable", reason: result.reason, attempts, at: ctx.now };
+        entry.article = {
+          status: "unreadable",
+          reason: result.reason,
+          // A permanent failure uses up every attempt at once, so it is never retried.
+          attempts: result.permanent ? MAX_ARTICLE_ATTEMPTS : attempts,
+          at: ctx.now,
+        };
       } else {
         try {
           const summary = await ctx.summarizer.article(title, item.url, result.text);

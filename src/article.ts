@@ -9,7 +9,16 @@ import {
 } from "./config.ts";
 import { decodeEntities, errorMessage, normalizeWhitespace, truncate } from "./util.ts";
 
-export type ArticleResult = { ok: true; text: string } | { ok: false; reason: string };
+/** `permanent` marks a failure that another attempt cannot change, such as a link to a file. */
+export type ArticleResult =
+  | { ok: true; text: string }
+  | { ok: false; reason: string; permanent?: boolean };
+
+const FILE_DOWNLOAD: ArticleResult = {
+  ok: false,
+  reason: "link is a file download",
+  permanent: true,
+};
 
 const BLOCKED_RESOURCES = new Set(["image", "media", "font"]);
 
@@ -94,7 +103,7 @@ export class ArticleFetcher {
   }
 
   async fetch(url: string): Promise<ArticleResult> {
-    if (looksLikeDownload(url)) return { ok: false, reason: "link is a file download" };
+    if (looksLikeDownload(url)) return FILE_DOWNLOAD;
 
     const browser = await this.getBrowser();
     const context = await browser.newContext({
@@ -117,7 +126,7 @@ export class ArticleFetcher {
         });
       } catch (error) {
         const message = errorMessage(error);
-        if (/download/i.test(message)) return { ok: false, reason: "link is a file download" };
+        if (/download/i.test(message)) return FILE_DOWNLOAD;
         if (/timeout/i.test(message)) return { ok: false, reason: "page load timed out" };
         return { ok: false, reason: `navigation failed: ${message.split("\n")[0]}` };
       }
@@ -126,7 +135,11 @@ export class ArticleFetcher {
       if (response.status() >= 400) return { ok: false, reason: `HTTP ${response.status()}` };
       const contentType = response.headers()["content-type"] ?? "";
       if (contentType && !READABLE_CONTENT_TYPE.test(contentType)) {
-        return { ok: false, reason: `not a web page (${contentType.split(";")[0]})` };
+        return {
+          ok: false,
+          reason: `not a web page (${contentType.split(";")[0]})`,
+          permanent: true,
+        };
       }
 
       // Give client-rendered pages a moment to fill in, without waiting on endless trackers.

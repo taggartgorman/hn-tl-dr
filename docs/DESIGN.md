@@ -141,7 +141,7 @@ One JSON file per story ID in `.cache/`.
 | Item               | Policy                                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- |
 | Article summary    | Computed once and kept                                                                                      |
-| Unreadable article | Retried up to 3 attempts in total, waiting about 3 hours after the first attempt and 6 hours after the second. Each wait is 15 minutes short of the round figure, because scheduled runs do not start at the same minute each hour |
+| Unreadable article | Retried up to 3 attempts in total, waiting about 3 hours after the first attempt and 6 hours after the second. Each wait is 15 minutes short of the round figure, because scheduled runs do not start at the same minute each hour. A link to a file or other non-web content is not retried at all |
 | Discussion summary | Recomputed when the comment count has grown by at least 25% and at least 10 comments since the last summary |
 | Old entries        | Deleted when the story has not been on the front page for 14 days                                           |
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  ArticleFetcher,
   articleHtmlToText,
   desktopUserAgent,
   extractReadable,
@@ -39,4 +40,14 @@ test("extractReadable finds the main content and drops navigation", () => {
   const text = extractReadable(html, "https://x.test/a");
   assert.ok(text.includes("This is a sentence of the article body"));
   assert.ok(!text.includes("Copyright footer links"));
+});
+
+test("a link to a file is a permanent failure and needs no browser", async () => {
+  const fetcher = new ArticleFetcher();
+  assert.deepEqual(await fetcher.fetch("https://x.test/paper.pdf"), {
+    ok: false,
+    reason: "link is a file download",
+    permanent: true,
+  });
+  await fetcher.close();
 });
