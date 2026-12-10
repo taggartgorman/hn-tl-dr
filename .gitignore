@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build output and pipeline cache
+dist/
+.cache/
+*.tmp
+
+# Secrets: keep real values out of git; .env.example documents the variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/
+*.swp
