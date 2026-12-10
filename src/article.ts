@@ -53,10 +53,23 @@ export function extractReadable(html: string, url: string): string {
   }
 }
 
-/** Builds an ordinary desktop Chrome user agent for the given browser version. */
-export function desktopUserAgent(browserVersion: string): string {
+const UA_PLATFORM: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: "Macintosh; Intel Mac OS X 10_15_7",
+  win32: "Windows NT 10.0; Win64; x64",
+};
+
+/**
+ * Builds an ordinary desktop Chrome user agent for the given browser version. The OS part
+ * matches the machine the browser runs on, so it agrees with what the browser reports
+ * elsewhere (client-hint headers, navigator.platform).
+ */
+export function desktopUserAgent(
+  browserVersion: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
   const major = browserVersion.split(".")[0] ?? "140";
-  return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
+  const os = UA_PLATFORM[platform] ?? "X11; Linux x86_64";
+  return `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 }
 
 /**
@@ -67,7 +80,9 @@ export class ArticleFetcher {
   private browser: Promise<Browser> | undefined;
 
   private getBrowser(): Promise<Browser> {
-    this.browser ??= chromium.launch({ headless: true });
+    // The "chromium" channel is the full browser in headless mode. The default headless shell
+    // names itself "HeadlessChrome" in the Sec-CH-UA header whatever user agent is set.
+    this.browser ??= chromium.launch({ headless: true, channel: "chromium" });
     return this.browser;
   }
 

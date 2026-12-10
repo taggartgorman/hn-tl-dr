@@ -8,13 +8,13 @@ import {
   needsDiscussion,
   pruneCache,
   readEntry,
+  willRetryArticle,
   writeEntry,
 } from "./cache.ts";
 import {
   DIST_DIR,
   HN_REQUEST_CONCURRENCY,
   loadSettings,
-  MAX_ARTICLE_ATTEMPTS,
   MIN_COMMENTS_FOR_DISCUSSION,
   type Settings,
   STORY_CONCURRENCY,
@@ -40,7 +40,7 @@ async function articleView(
 ): Promise<SummaryView> {
   // Link story: load the page, then summarize it.
   if (item.url) {
-    if (needsArticle(entry)) {
+    if (needsArticle(entry, new Date(ctx.now))) {
       const result = await ctx.fetcher.fetch(item.url);
       const attempts = (entry.article?.status === "unreadable" ? entry.article.attempts : 0) + 1;
       if (!result.ok) {
@@ -64,7 +64,7 @@ async function articleView(
     }
     const article = entry.article;
     if (article?.status === "ok") return { kind: "summary", summary: article.summary };
-    const retry = article && article.attempts < MAX_ARTICLE_ATTEMPTS ? " It will be retried." : "";
+    const retry = willRetryArticle(article) ? " It will be retried." : "";
     return {
       kind: "note",
       text: `The article could not be read: ${article?.reason ?? "unknown error"}.${retry}`,

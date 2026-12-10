@@ -6,10 +6,11 @@ See [docs/DESIGN.md](docs/DESIGN.md) for how it works.
 
 ## Setup
 
-Requires Node 24 (see `.nvmrc`) and pnpm.
+Requires Node 24 (see `.nvmrc`). pnpm comes from Corepack, which reads the version pinned in `package.json`.
 
 ```bash
 nvm use
+corepack enable        # once per Node version; puts `pnpm` on the PATH
 pnpm install
 pnpm browser:install   # downloads the Chromium build Playwright uses
 ```

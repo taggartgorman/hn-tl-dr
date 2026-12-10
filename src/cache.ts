@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  ARTICLE_RETRY_BASE_HOURS,
   CACHE_DIR,
   CACHE_TTL_DAYS,
   DISCUSSION_REFRESH_MIN_NEW,
@@ -50,11 +51,24 @@ export async function writeEntry(entry: CacheEntry, dir = CACHE_DIR): Promise<vo
   await rename(temp, target);
 }
 
-/** An article is fetched when it has no result yet, or was unreadable with attempts left. */
-export function needsArticle(entry: CacheEntry | undefined): boolean {
+/** True when an unreadable article has attempts left, whether or not a retry is due yet. */
+export function willRetryArticle(article: ArticleState | undefined): boolean {
+  return article?.status === "unreadable" && article.attempts < MAX_ARTICLE_ATTEMPTS;
+}
+
+/**
+ * An article is fetched when it has no result yet, or was unreadable, has attempts left and
+ * the wait since the last attempt is over. The wait grows with each attempt (3 hours after
+ * the first, 6 after the second), so hourly runs do not use up every attempt in one outage.
+ */
+export function needsArticle(entry: CacheEntry | undefined, now = new Date()): boolean {
   const article = entry?.article;
   if (!article) return true;
-  return article.status === "unreadable" && article.attempts < MAX_ARTICLE_ATTEMPTS;
+  if (article.status !== "unreadable" || !willRetryArticle(article)) return false;
+  const last = Date.parse(article.at);
+  if (Number.isNaN(last)) return true;
+  const waitMs = ARTICLE_RETRY_BASE_HOURS * article.attempts * 60 * 60 * 1000;
+  return now.getTime() - last >= waitMs;
 }
 
 /**

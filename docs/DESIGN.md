@@ -39,7 +39,7 @@ A web page that shows the current Hacker News front page with two summaries per 
 | Shape                  | Batch job that emits static HTML                                                          |
 | Bullet points          | Collapsed by default, expanded per story on click                                         |
 | robots.txt             | Not checked                                                                               |
-| Browser identity       | Headless, reporting an ordinary Chrome user agent; no stealth measures                    |
+| Browser identity | Full Chromium in headless mode, reporting an ordinary Chrome user agent for the host OS; no stealth measures |
 | Thread sampling        | Top 8 top-level comments, first 3 replies under each, one level deep                      |
 
 ## Architecture
@@ -73,7 +73,9 @@ The job has no server component. All state is the cache directory, and the only 
 Details for link stories:
 
 - Playwright drives Chromium. One browser per run, a fresh context per page.
-- The browser reports an ordinary desktop Chrome user agent in place of the headless one. Nothing else about automation is masked.
+- The browser is full Chromium in headless mode (Playwright's `chromium` channel), not the separate headless shell. The shell names itself `HeadlessChrome` in the `Sec-CH-UA` header on every request, whatever user agent is set.
+- The browser reports an ordinary desktop Chrome user agent in place of the headless one. Its OS part matches the machine it runs on (macOS locally, Linux in CI), so it agrees with the client-hint headers and `navigator.platform`.
+- Nothing else about automation is masked. `navigator.webdriver` is still true, for example.
 - robots.txt is not checked. Each article is loaded once and then cached, so the load on any site is one page view per story.
 - Wait for the DOM, then briefly for the network to go quiet, with a hard timeout of about 30 seconds.
 - Images, media and fonts are blocked to save time.
@@ -139,9 +141,11 @@ One JSON file per story ID in `.cache/`.
 | Item               | Policy                                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- |
 | Article summary    | Computed once and kept                                                                                      |
-| Unreadable article | Retried on later runs, up to 3 attempts in total                                                            |
+| Unreadable article | Retried up to 3 attempts in total, waiting at least 3 hours after the first attempt and 6 hours after the second |
 | Discussion summary | Recomputed when the comment count has grown by at least 25% and at least 10 comments since the last summary |
 | Old entries        | Deleted when the story has not been on the front page for 14 days                                           |
+
+The retry waits exist because the job runs hourly. Without them a site that is down or blocking for a few hours would use up all three attempts in three runs. Sites that block headless browsers outright, such as Reuters, fail every attempt and stay unreadable.
 
 A failed model call is not cached. The story shows "summary unavailable" and is retried on the next run.
 
@@ -202,7 +206,7 @@ Runtime dependencies: `playwright`, `@mozilla/readability`, `jsdom` and `zod`. O
 | Runtime            | Node 24 LTS                    | Pinned in `.nvmrc` and the `engines` field                                                       |
 | Running TypeScript | `node` directly                | Node strips types natively, so there is no compile step and no `tsx`                             |
 | Type checking      | `typescript` 7, `tsc --noEmit` | Type checker only; nothing is emitted                                                            |
-| Package manager    | pnpm                           | Pinned in the `packageManager` field. Dependency install scripts stay blocked unless allowlisted |
+| Package manager | pnpm 12 | Pinned in the `packageManager` field and supplied by Corepack (`corepack enable`). Dependency install scripts stay blocked unless allowlisted. By default pnpm rejects any package version published less than a day ago, in the lockfile as well as at resolution |
 | Lint and format    | Biome                          | One tool and one config file                                                                     |
 | Tests              | `node:test`                    | Built in. Move to Vitest if the tests outgrow it                                                 |
 | Bundler            | None                           | The output is HTML built from strings                                                            |

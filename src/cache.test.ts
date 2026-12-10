@@ -9,23 +9,32 @@ import {
   needsDiscussion,
   pruneCache,
   readEntry,
+  willRetryArticle,
   writeEntry,
 } from "./cache.ts";
 
 const summary = { tldr: "t", points: [] };
 const base: CacheEntry = { id: 1, title: "t", lastSeen: "2026-12-10T00:00:00.000Z" };
 
-test("needsArticle: missing, ok and unreadable with and without attempts left", () => {
+test("needsArticle: missing, ok and unreadable with spaced retries", () => {
   assert.equal(needsArticle(undefined), true);
   assert.equal(needsArticle(base), true);
   assert.equal(needsArticle({ ...base, article: { status: "ok", summary, at: "" } }), false);
+
+  const at = "2026-12-10T00:00:00.000Z";
   const unreadable = (attempts: number): CacheEntry => ({
     ...base,
-    article: { status: "unreadable", reason: "x", attempts, at: "" },
+    article: { status: "unreadable", reason: "x", attempts, at },
   });
-  assert.equal(needsArticle(unreadable(1)), true);
-  assert.equal(needsArticle(unreadable(2)), true);
-  assert.equal(needsArticle(unreadable(3)), false);
+  const after = (hours: number) => new Date(Date.parse(at) + hours * 60 * 60 * 1000);
+  assert.equal(needsArticle(unreadable(1), after(2.9)), false, "3h wait after the first attempt");
+  assert.equal(needsArticle(unreadable(1), after(3)), true);
+  assert.equal(needsArticle(unreadable(2), after(5.9)), false, "6h wait after the second");
+  assert.equal(needsArticle(unreadable(2), after(6)), true);
+  assert.equal(needsArticle(unreadable(3), after(100)), false, "no attempts left");
+
+  assert.equal(willRetryArticle(unreadable(2).article), true);
+  assert.equal(willRetryArticle(unreadable(3).article), false);
 });
 
 test("needsDiscussion requires 25% and 10 new comments", () => {

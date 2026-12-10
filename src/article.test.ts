@@ -18,6 +18,9 @@ test("desktopUserAgent reports an ordinary Chrome", () => {
   const ua = desktopUserAgent("141.0.7390.37");
   assert.match(ua, /Chrome\/141\.0\.0\.0 Safari/);
   assert.ok(!ua.includes("Headless"));
+  assert.match(desktopUserAgent("141.0.0.0", "darwin"), /\(Macintosh; /);
+  assert.match(desktopUserAgent("141.0.0.0", "win32"), /\(Windows NT /);
+  assert.match(desktopUserAgent("141.0.0.0", "linux"), /\(X11; Linux /);
 });
 
 test("articleHtmlToText keeps block boundaries", () => {

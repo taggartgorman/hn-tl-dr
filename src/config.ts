@@ -71,6 +71,8 @@ export const MAX_SUMMARY_POINTS = 5;
 
 // Cache policy
 export const MAX_ARTICLE_ATTEMPTS = 3;
+/** An unreadable article is retried no sooner than this many hours times the attempts made. */
+export const ARTICLE_RETRY_BASE_HOURS = 3;
 export const DISCUSSION_REFRESH_RATIO = 0.25;
 export const DISCUSSION_REFRESH_MIN_NEW = 10;
 export const CACHE_TTL_DAYS = 14;
