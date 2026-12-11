@@ -1,12 +1,10 @@
 name: Publish
 
 # Builds the page and deploys it to Cloudflare Pages.
-# Runs only on a schedule and on manual dispatch, never on pull requests,
-# so code from outside the repository cannot run with the secrets.
+# Runs only on manual dispatch, never on pull requests, so code from outside
+# the repository cannot run with the secrets. There is no schedule here:
+# GitHub's scheduler proved unreliable for this repository.
 on:
-  schedule:
-    # Hourly, off the top of the hour, when GitHub's scheduler is less loaded.
-    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:

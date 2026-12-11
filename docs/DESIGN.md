@@ -188,7 +188,7 @@ Built as `.github/workflows/publish.yml`; not yet run. The pipeline code does no
 
 | Decision | Choice |
 |---|---|
-| Build | GitHub Actions, hourly schedule plus manual runs |
+| Build | GitHub Actions, started by manual dispatch. The workflow has no schedule; see Schedule below |
 | Hosting | Cloudflare Pages, direct upload with Wrangler |
 | Address | `hn-tl-dr.pages.dev`; no custom domain for now |
 | Cloudflare account | The personal account |
@@ -219,7 +219,7 @@ Secrets are stored in GitHub's encrypted secret store, never in the repo.
 
 Workflow rules that protect them:
 
-- The workflow runs only on the schedule and on manual dispatch, never on pull requests.
+- The workflow runs only on manual dispatch, never on pull requests.
 - Each secret is passed only to the step that needs it.
 - The workflow's repository permissions are read-only.
 - Third-party actions are pinned to a commit.
@@ -227,7 +227,7 @@ Workflow rules that protect them:
 
 ### Things that behave differently from local runs
 
-- **Schedule.** GitHub runs scheduled workflows on a best-effort basis, often minutes late, and disables them after 60 days without repository activity.
+- **Schedule.** The workflow has no `schedule` trigger. An hourly GitHub schedule was tried first and removed: over about 16 hours it produced one run, roughly 13 hours after the schedule was added, while manual runs worked throughout. Until an outside trigger starts the workflow each hour, the hosted page updates only when a run is started by hand. What that trigger should be is an open question.
 - **Cache.** The Actions cache can be evicted. A lost cache costs one full run of a few cents. Cache keys are immutable, so each run saves under a new key and restores the newest one.
 - **Unreadable articles.** Sites block datacenter addresses more often than a home connection. The rate will be measured after the first runs.
 - **Overlap.** A concurrency group stops two runs from building at once.
@@ -283,4 +283,6 @@ Dev dependencies: `typescript`, `@biomejs/biome` and `@types/jsdom`.
 
 ## Open questions
 
-None at present. Summary quality of the starting model will be judged once the pipeline runs.
+- **Hourly trigger for the hosted build.** GitHub's own schedule was removed as unreliable. The candidate is a Cloudflare Worker with a Cron Trigger that calls GitHub's workflow-dispatch API each hour, using a GitHub token limited to this repository's Actions. Not decided.
+
+Summary quality of the starting model will be judged once the pipeline runs.

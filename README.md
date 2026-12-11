@@ -34,7 +34,7 @@ Then open `dist/index.html` in a browser. Per-story results are cached in `.cach
 
 ## Hosted version
 
-`.github/workflows/publish.yml` builds the page hourly in GitHub Actions and deploys it to Cloudflare Pages at `hn-tl-dr.pages.dev`. It can also be started by hand from the repository's Actions tab.
+`.github/workflows/publish.yml` builds the page in GitHub Actions and deploys it to Cloudflare Pages at `hn-tl-dr.pages.dev`. It runs only when started, by hand from the repository's Actions tab or through GitHub's API. It has no schedule of its own, because GitHub's scheduler proved unreliable for this repository.
 
 One-time setup:
 
