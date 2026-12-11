@@ -55,6 +55,15 @@ test("renderPage puts bullet points in a collapsed details element and needs no 
   assert.ok(html.includes('<meta name="robots" content="noindex">'));
 });
 
+test("renderPage opens every link in a new tab", () => {
+  const html = renderPage([story()], { generatedAt: now, model: "m" });
+  const anchors = html.match(/<a [^>]*>/g) ?? [];
+  assert.equal(anchors.length, 4, "header, title, age and comments links");
+  for (const anchor of anchors) {
+    assert.match(anchor, / target="_blank" rel="noopener"/);
+  }
+});
+
 test("renderPage links unsafe URLs to the HN thread instead", () => {
   const html = renderPage([story({ url: "javascript:alert(1)" })], {
     generatedAt: now,

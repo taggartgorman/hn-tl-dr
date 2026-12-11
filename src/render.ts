@@ -84,6 +84,11 @@ function renderSummary(label: string, view: SummaryView): string {
   return `<section class="summary"><h3>${label}</h3><p>${escapeHtml(tldr)}</p>${details}</section>`;
 }
 
+/** A link that opens in a new tab. `html` is already-escaped link text. */
+function link(href: string, html: string): string {
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${html}</a>`;
+}
+
 function renderStory(story: StoryView, now: Date): string {
   const hnUrl = `${HN_ITEM_URL}${story.id}`;
   const href = safeHttpUrl(story.url) ?? hnUrl;
@@ -91,16 +96,16 @@ function renderStory(story: StoryView, now: Date): string {
   const meta = [
     story.isJob ? undefined : `${story.points} point${story.points === 1 ? "" : "s"}`,
     story.isJob ? undefined : `by ${escapeHtml(story.author)}`,
-    `<a href="${escapeHtml(hnUrl)}">${timeAgo(story.time, now)}</a>`,
+    link(hnUrl, timeAgo(story.time, now)),
     story.isJob
       ? undefined
-      : `<a href="${escapeHtml(hnUrl)}">${story.comments} comment${story.comments === 1 ? "" : "s"}</a>`,
+      : link(hnUrl, `${story.comments} comment${story.comments === 1 ? "" : "s"}`),
   ].filter(Boolean);
 
   return `<li class="story" id="story-${story.id}">
 <span class="rank">${story.rank}.</span>
 <div class="content">
-<h2><a href="${escapeHtml(href)}">${escapeHtml(story.title)}</a>${
+<h2>${link(href, escapeHtml(story.title))}${
     domain ? ` <span class="domain">(${escapeHtml(domain)})</span>` : ""
   }</h2>
 <p class="meta">${meta.join(" · ")}</p>
@@ -216,7 +221,7 @@ export function renderPage(stories: readonly StoryView[], info: PageInfo): strin
 <body>
 <header>
 <h1>HN <span>TL;DR</span></h1>
-<p>The <a href="https://news.ycombinator.com/">Hacker News</a> front page, summarized. Generated <time datetime="${info.generatedAt.toISOString()}">${generated}</time>.</p>
+<p>The ${link("https://news.ycombinator.com/", "Hacker News")} front page, summarized. Generated <time datetime="${info.generatedAt.toISOString()}">${generated}</time>.</p>
 </header>
 <main>
 <ol>
